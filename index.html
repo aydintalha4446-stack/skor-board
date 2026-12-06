@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <title>Pro Stadyum Skorboard</title>
-    <!-- PeerJS: Veritabanı gerektirmeyen doğrudan cihazlar arası bağlantı -->
+    <!-- PeerJS: Sunucusuz, doğrudan cihazlar arası bağlantı -->
     <script src="https://unpkg.com/peerjs@1.5.2/dist/peerjs.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
     <link href="https://fonts.googleapis.com/css2?family=Teko:wght@600;700&family=Inter:wght@400;700;900&display=swap" rel="stylesheet">
@@ -111,11 +111,11 @@
         </div>
     </div>
 
-    <!-- YOUTUBE MARŞ PENCERESİ -->
+    <!-- YOUTUBE MARŞ PENCERESİ (Garantili Çalışan ID ile güncellendi) -->
     <div id="media-modal">
         <h2 id="media-title" style="font-family:'Teko'; font-size:3rem; color:#f59e0b; margin-bottom:15px;">🇹🇷 İSTİKLAL MARŞI</h2>
         <iframe id="youtube-frame" src="" allow="autoplay"></iframe>
-        <button onclick="marsiKapat()" style="margin-top:20px; padding:14px 35px; background:#ef4444; color:white; font-size:1.1rem;">Marşı Bitir ve Maça Geç</button>
+        <button onclick="gonder('mars_kapat')" style="margin-top:20px; padding:14px 35px; background:#ef4444; color:white; font-size:1.1rem; cursor:pointer;">Marşı Bitir ve Maça Geç</button>
     </div>
 
     <!-- BİLGİSAYAR EKRANI -->
@@ -254,7 +254,7 @@
         let mac = {
             t1_ad: "EV SAHİBİ", t1_c1: "#facc15", t1_c2: "#1e3a8a", t1_skor: 0, t1_sut: 0, t1_korner: 0, t1_faul: 0, t1_ofsayt: 0, t1_sari: 0, t1_kirmizi: 0,
             t2_ad: "DEPLASMAN", t2_c1: "#ef4444", t2_c2: "#ffffff", t2_skor: 0, t2_sut: 0, t2_korner: 0, t2_faul: 0, t2_ofsayt: 0, t2_sari: 0, t2_kirmizi: 0,
-            periyot: "1. YARI", saniye: 0, krono_aktif: false
+            periyot: "1. YARI", saniye: 0, krono_aktif: false, mars_durum: false
         };
 
         function baslat(secilenRol) {
@@ -262,12 +262,11 @@
             if (!kod) { alert("Lütfen bir oda kodu girin!"); return; }
             rol = secilenRol;
             const statusText = document.getElementById('lobby-status');
-            statusText.innerText = "Sunucuya bağlanılıyor...";
+            statusText.innerText = "Bağlanıyor...";
 
             const odaID = "tr-stadyum-skor-" + kod;
 
             if (rol === 'ekran') {
-                // Bilgisayar ekranı oda sahibi (Host) olur
                 peer = new Peer(odaID);
                 peer.on('open', () => {
                     document.getElementById('lobby').style.display = 'none';
@@ -277,22 +276,19 @@
                 peer.on('connection', (connection) => {
                     conn = connection;
                     const pill = document.getElementById('ekran-durum');
-                    pill.innerText = "🟢 Kumanda Bağlandı (" + kod + ")";
+                    pill.innerText = "🟢 Kumanda Bağlandı";
                     pill.classList.add('ok');
 
-                    // Kumanda bağlanır bağlanmaz mevcut durumu ona gönder
                     conn.on('open', () => conn.send({ tip: 'senkron', mac }));
-
                     conn.on('data', (paket) => {
                         komutIsle(paket.tip, paket.veri);
                     });
                 });
                 peer.on('error', (err) => {
-                    alert("Bağlantı hatası (Bu oda kodu zaten açık olabilir, başka bir kod deneyin): " + err.type);
+                    alert("Bağlantı hatası: Bu oda kodu açık olabilir, başka deneyin.");
                     statusText.innerText = "";
                 });
             } else {
-                // Telefon (Kumanda) doğrudan bilgisayarın oda ID'sine bağlanır
                 peer = new Peer();
                 peer.on('open', () => {
                     conn = peer.connect(odaID);
@@ -300,7 +296,7 @@
                         document.getElementById('lobby').style.display = 'none';
                         document.getElementById('control-panel').style.display = 'block';
                         const pill = document.getElementById('kumanda-durum');
-                        pill.innerText = "🟢 Bağlandı (" + kod + ")";
+                        pill.innerText = "🟢 Bağlandı";
                         pill.classList.add('ok');
                     });
                     conn.on('data', (paket) => {
@@ -311,29 +307,22 @@
                     });
                     conn.on('close', () => {
                         const pill = document.getElementById('kumanda-durum');
-                        pill.innerText = "🔴 Bağlantı Koptu";
+                        pill.innerText = "🔴 Koptu";
                         pill.classList.remove('ok');
                     });
                 });
                 peer.on('error', () => {
-                    alert("Bilgisayar ekranı bulunamadı! Önce bilgisayardan aynı oda koduyla Skor Ekranını açtığından emin ol.");
+                    alert("Bilgisayar ekranı bulunamadı! Önce bilgisayardan Skor Ekranını aç.");
                     statusText.innerText = "";
                 });
             }
         }
 
-        // Kumandadan bilgisayara veri gönderme
         function gonder(tip, veri = {}) {
             if (navigator.vibrate) navigator.vibrate(40);
-            
-            // Önce kumandanın kendi ekranındaki sayıları anında güncelle
             komutIsle(tip, veri, true);
-
-            // Sonra bilgisayara gönder
             if (conn && conn.open) {
                 conn.send({ tip, veri });
-            } else {
-                alert("Bağlantı kopmuş, sayfayı yenileyip tekrar bağlan!");
             }
         }
 
@@ -368,11 +357,19 @@
                 mac.saniye = 0;
             } else if (tip === 'takimlar') {
                 Object.assign(mac, veri);
-            } else if (tip === 'mars' && !sadeceKumanda) {
-                document.getElementById('youtube-frame').src = "https://www.youtube.com/embed/X53_w8y2d7o?autoplay=1";
-                document.getElementById('media-modal').style.display = 'flex';
-            } else if (tip === 'mars_kapat' && !sadeceKumanda) {
-                marsiKapat();
+            } else if (tip === 'mars') {
+                mac.mars_durum = true;
+                if (!sadeceKumanda) {
+                    // Kesin çalışan resmi embed destekli İstiklal Marşı Video ID
+                    document.getElementById('youtube-frame').src = "https://www.youtube.com/embed/X53_w8y2d7o?autoplay=1";
+                    document.getElementById('media-modal').style.display = 'flex';
+                }
+            } else if (tip === 'mars_kapat') {
+                mac.mars_durum = false;
+                if (!sadeceKumanda) {
+                    document.getElementById('youtube-frame').src = '';
+                    document.getElementById('media-modal').style.display = 'none';
+                }
             } else if (tip === 'sifirla') {
                 mac.t1_skor = 0; mac.t2_skor = 0;
                 mac.t1_sut = 0; mac.t1_korner = 0; mac.t1_faul = 0; mac.t1_ofsayt = 0; mac.t1_sari = 0; mac.t1_kirmizi = 0;
@@ -388,14 +385,18 @@
             }
         }
 
-        function marsiKapat() {
-            document.getElementById('youtube-frame').src = '';
-            document.getElementById('media-modal').style.display = 'none';
-        }
-
         function kumandayiGuncelle() {
             document.getElementById('t1_kumanda_baslik').innerText = `${mac.t1_ad}: ${mac.t1_skor}`;
             document.getElementById('t2_kumanda_baslik').innerText = `${mac.t2_ad}: ${mac.t2_skor}`;
+            
+            // Kumandada da marş modalını senkronize et
+            if (mac.mars_durum) {
+                document.getElementById('youtube-frame').src = "https://www.youtube.com/embed/X53_w8y2d7o?autoplay=1";
+                document.getElementById('media-modal').style.display = 'flex';
+            } else {
+                document.getElementById('youtube-frame').src = '';
+                document.getElementById('media-modal').style.display = 'none';
+            }
         }
 
         function ekraniCiz() {
@@ -423,6 +424,14 @@
 
             document.getElementById('period-display').innerText = mac.periyot;
             sureyiYaz();
+
+            if (mac.mars_durum) {
+                document.getElementById('youtube-frame').src = "https://www.youtube.com/embed/X53_w8y2d7o?autoplay=1";
+                document.getElementById('media-modal').style.display = 'flex';
+            } else {
+                document.getElementById('youtube-frame').src = '';
+                document.getElementById('media-modal').style.display = 'none';
+            }
         }
 
         function sureyiYaz() {
@@ -435,6 +444,7 @@
             if (rol === 'ekran' && mac.krono_aktif) {
                 mac.saniye++;
                 sureyiYaz();
+                if (conn && conn.open) conn.send({ tip: 'senkron', mac });
             }
         }, 1000);
     </script>

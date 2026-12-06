@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Pro Stadyum Skorboard</title>
-    <!-- Firebase SDK (Bulut Senkronizasyonu İçin) -->
+    <!-- Firebase SDK -->
     <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-app-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-database-compat.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
@@ -171,7 +171,7 @@
             </div>
             <div class="row">
                 <button class="btn-yellow" onclick="komutGonder('istatistik', {takim:1, tip:'sari'})">🟨 Sarı Kart</button>
-                <button class="btn-red" onclick="komutGonder('istatistik', {takim:1, tip:'kirmizi'})">🟥 Kırmızı</button>
+                <button class="btn-red" onclick="komutGonder('istatistik', {takim:1, tip:'kirmizi'})">🟥 Kırmızı Kart</button>
             </div>
             <div class="row">
                 <button class="btn-blue" style="background:#0284c7;" onclick="komutGonder('istatistik', {takim:1, tip:'korner'})">⛳ Korner +1</button>
@@ -212,7 +212,6 @@
     </div>
 
     <script>
-        // Ücretsiz herkese açık Firebase test veritabanı bağlantısı
         const firebaseConfig = {
             databaseURL: "https://stadyum-skorboard-default-rtdb.europe-west1.firebasedatabase.app"
         };
@@ -224,28 +223,34 @@
 
         function odaSec(rol) {
             const kod = document.getElementById('room-code-input').value.trim();
-            if(!kod) { alert("Lütfen bir oda kodu girin (Örn: 1905)"); return; }
+            if(!kod) { alert("Lütfen oda kodu girin"); return; }
             aktifOda = kod;
-            dbRef = db.ref('odalar/' + aktifOda);
+            dbRef = db.ref('skorboard_odalar/' + aktifOda);
             document.getElementById('lobby').style.display = 'none';
 
             if(rol === 'ekran') {
                 document.getElementById('scoreboard-view').style.display = 'flex';
                 document.getElementById('room-badge').innerText = "Oda: " + kod;
                 
-                // Buluttan verileri dinle
                 dbRef.on('value', (snapshot) => {
                     const data = snapshot.val();
                     if(data) ekraniYenile(data);
                 });
             } else {
                 document.getElementById('control-panel').style.display = 'block';
+                // Kumandada da anlık değerleri görmek için dinleyelim
+                dbRef.on('value', (snapshot) => {
+                    const data = snapshot.val();
+                    if(data) {
+                        document.getElementById('t1_kumanda_baslik').innerText = `${data.t1_ad}: ${data.t1_skor}`;
+                        document.getElementById('t2_kumanda_baslik').innerText = `${data.t2_ad}: ${data.t2_skor}`;
+                    }
+                });
             }
         }
 
         function komutGonder(tip, veri = {}) {
             if(!dbRef) return;
-            // Önce mevcut veriyi çekip güncelleyelim
             dbRef.once('value', (snapshot) => {
                 let m = snapshot.val() || {
                     t1_ad: "TÜRKİYE", t1_c1: "#e30a17", t1_c2: "#ffffff", t1_skor: 0, t1_sut: 0, t1_korner: 0, t1_sari: 0, t1_kirmizi: 0,
@@ -256,6 +261,10 @@
                 if(tip === 'gol') {
                     m[`t${veri.takim}_skor`] += veri.miktar;
                     if(m[`t${veri.takim}_skor`] < 0) m[`t${veri.takim}_skor`] = 0;
+                    if(veri.miktar > 0) {
+                        // Kumandadan basıldığında telefonda da görsel tepki için
+                        if (navigator.vibrate) navigator.vibrate(50);
+                    }
                 } else if(tip === 'istatistik') {
                     m[`t${veri.takim}_${veri.tip}`]++;
                 } else if(tip === 'periyot') {
@@ -287,6 +296,7 @@
                 t2_c1: document.getElementById('t2_c1').value,
                 t2_c2: document.getElementById('t2_c2').value,
             });
+            alert("Takım bilgileri buluta kaydedildi!");
         }
 
         function marSIkapat() {
@@ -312,26 +322,20 @@
             document.getElementById('t2-card').style.borderTop = `14px solid ${d.t2_c1}`;
 
             document.getElementById('period-display').innerText = d.periyot;
-            document.getElementById('t1_kumanda_baslik').innerText = `${d.t1_ad}: ${d.t1_skor}`;
-            document.getElementById('t2_kumanda_baslik').innerText = `${d.t2_ad}: ${d.t2_skor}`;
 
-            // Süre gösterimi
             const dk = String(Math.floor(d.saniye / 60)).padStart(2, '0');
             const sn = String(d.saniye % 60).padStart(2, '0');
             document.getElementById('timer-display').innerText = `${dk}:${sn}`;
 
-            // Marş tetikleyicisi
             if(d.video) {
                 let takimAdi = d.video === 1 ? d.t1_ad : d.t2_ad;
                 document.getElementById('media-title').innerText = `🎵 ${takimAdi} - MİLLİ MARŞI`;
                 document.getElementById('youtube-frame').src = "https://www.youtube.com/embed/X53_w8y2d7o?autoplay=1";
                 document.getElementById('media-modal').style.display = 'flex';
-                // Videoyu oynattıktan sonra sıfırla ki döngüye girmesin
                 dbRef.update({ video: "" });
             }
         }
 
-        // Kronometreyi sadece bilgisayar tarafı işletip buluta yazsın
         setInterval(() => {
             if(dbRef) {
                 dbRef.once('value', (snapshot) => {

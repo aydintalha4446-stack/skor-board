@@ -4,10 +4,9 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <title>Pro Stadyum Skorboard</title>
-    <!-- PeerJS: Sunucusuz, doğrudan cihazlar arası bağlantı -->
     <script src="https://unpkg.com/peerjs@1.5.2/dist/peerjs.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
-    <link href="https://fonts.googleapis.com/css2?family=Teko:wght@600;700&family=Inter:wght@400;700;900&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Teko:wght@600;700&family=Inter:wght@400;600;700;900&display=swap" rel="stylesheet">
     <style>
         * { margin: 0; padding: 0; box-sizing: border-box; }
         body {
@@ -21,139 +20,194 @@
             overflow-x: hidden;
             user-select: none;
         }
+
         /* LOBİ */
         #lobby {
-            position: fixed; top: 0; left: 0; width: 100vw; height: 100vh;
+            position: fixed; inset: 0;
             background: #030712; z-index: 2000;
-            display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 20px;
+            display: flex; justify-content: center; align-items: center; padding: 16px;
         }
         .lobby-box {
-            background: #1e293b; padding: 30px; border-radius: 24px; text-align: center;
-            box-shadow: 0 20px 50px rgba(0,0,0,0.7); width: 90%; max-width: 400px;
+            background: #1e293b; padding: 28px; border-radius: 24px; text-align: center;
+            box-shadow: 0 20px 50px rgba(0,0,0,0.7); width: 100%; max-width: 400px;
             border: 1px solid rgba(255,255,255,0.1);
         }
         .lobby-box input, .lobby-box button {
-            width: 100%; padding: 15px; margin-top: 14px; border-radius: 12px; border: none; font-size: 16px; font-weight: bold;
+            width: 100%; padding: 14px; margin-top: 12px; border-radius: 12px; border: none; font-size: 16px; font-weight: 700;
         }
         .lobby-box input { background: #0f172a; color: white; text-align: center; font-size: 22px; letter-spacing: 3px; border: 1px solid #334155; }
         .btn-green { background: #10b981; color: white; cursor: pointer; }
         .btn-purple { background: #8b5cf6; color: white; cursor: pointer; }
 
-        /* SKOR EKRANI */
+        /* ÜST BAR */
         .header {
-            display: flex; justify-content: space-between; align-items: center; padding: 18px 40px;
+            display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap;
+            padding: 14px 32px;
             background: rgba(17, 24, 39, 0.85); backdrop-filter: blur(10px);
             border-bottom: 1px solid rgba(255, 255, 255, 0.08);
         }
+        .period-wrap { display: flex; align-items: center; gap: 10px; }
         .period-badge {
             background: linear-gradient(135deg, #f59e0b, #d97706); color: #000;
-            padding: 8px 24px; border-radius: 12px; font-family: 'Teko', sans-serif; font-size: 2rem; font-weight: 700;
+            padding: 6px 20px; border-radius: 12px; font-family: 'Teko', sans-serif; font-size: 1.9rem; font-weight: 700;
         }
-        .timer { font-family: 'Teko', sans-serif; font-size: 4.2rem; color: #38bdf8; letter-spacing: 2px; }
-        .status-pill { padding: 8px 16px; border-radius: 10px; font-size: 14px; font-weight: bold; background: rgba(239, 68, 68, 0.2); color: #f87171; }
+        .added-badge {
+            background: #ef4444; color: #fff;
+            padding: 4px 12px; border-radius: 10px; font-family: 'Teko', sans-serif; font-size: 1.7rem; font-weight: 700;
+            display: none;
+        }
+        .timer { font-family: 'Teko', sans-serif; font-size: 4rem; color: #38bdf8; letter-spacing: 2px; line-height: 1; }
+        .status-pill { padding: 8px 14px; border-radius: 10px; font-size: 13px; font-weight: 700; background: rgba(239, 68, 68, 0.2); color: #f87171; }
         .status-pill.ok { background: rgba(16, 185, 129, 0.2); color: #34d399; }
 
-        .main-arena { display: flex; justify-content: space-around; align-items: center; flex: 1; padding: 20px 4%; }
+        /* ANA ARENA */
+        .main-arena { display: flex; justify-content: space-around; align-items: stretch; flex: 1; padding: 18px 4%; gap: 16px; }
         .team-card {
-            width: 44%; background: rgba(31, 41, 55, 0.55); backdrop-filter: blur(16px);
-            border-radius: 28px; padding: 30px 20px; text-align: center;
-            box-shadow: 0 25px 50px rgba(0,0,0,0.7);
-            position: relative; overflow: hidden;
+            flex: 1; background: rgba(31, 41, 55, 0.55); backdrop-filter: blur(16px);
+            border-radius: 26px; padding: 24px 18px; text-align: center;
+            box-shadow: 0 25px 50px rgba(0,0,0,0.65);
+            position: relative; overflow: hidden; display: flex; flex-direction: column; justify-content: space-between;
         }
         .color-bar { position: absolute; top: 0; left: 0; width: 100%; height: 14px; display: flex; }
         .color-bar div { flex: 1; height: 100%; }
 
-        .team-name { font-size: 3rem; font-weight: 900; text-transform: uppercase; margin-top: 10px; }
-        .score { font-family: 'Teko', sans-serif; font-size: 14rem; line-height: 0.9; margin: 10px 0; transition: transform 0.2s; }
+        .team-name { font-size: 2.5rem; font-weight: 900; text-transform: uppercase; margin-top: 10px; }
+        .score { font-family: 'Teko', sans-serif; font-size: 12rem; line-height: 0.9; margin: 8px 0; transition: transform 0.2s; }
         .score-pop { transform: scale(1.15); color: #facc15; }
-        
-        .stats-grid { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; margin-top: 15px; }
-        .stat-box { background: rgba(0,0,0,0.35); padding: 8px 4px; border-radius: 10px; font-family: 'Teko', sans-serif; font-size: 1.2rem; color: #cbd5e1; }
-        .stat-box span { display: block; font-size: 1.7rem; color: #38bdf8; }
 
-        .vs-text { font-family: 'Teko', sans-serif; font-size: 4rem; color: rgba(255, 255, 255, 0.2); }
+        .stats-grid { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; margin-top: 10px; }
+        .stat-box { background: rgba(0,0,0,0.35); padding: 7px 4px; border-radius: 10px; font-family: 'Teko', sans-serif; font-size: 1.15rem; color: #cbd5e1; }
+        .stat-box span { display: block; font-size: 1.65rem; color: #38bdf8; }
+
+        .kadro-panel {
+            display: none; text-align: left; background: rgba(0,0,0,0.35);
+            border-radius: 14px; padding: 14px; margin-top: 10px; font-size: 0.95rem; line-height: 1.5;
+            white-space: pre-line; color: #e2e8f0; max-height: 220px; overflow-y: auto;
+        }
+
+        .pen-row { display: none; justify-content: center; gap: 8px; margin-top: 10px; }
+        .pen-dot { width: 28px; height: 28px; border-radius: 50%; background: rgba(255,255,255,0.12); display: inline-flex; align-items: center; justify-content: center; font-size: 14px; font-weight: 700; }
+        .pen-dot.hit { background: #10b981; color: #000; }
+        .pen-dot.miss { background: #ef4444; color: #fff; }
+
+        .vs-text { font-family: 'Teko', sans-serif; font-size: 4rem; color: rgba(255, 255, 255, 0.2); align-self: center; }
+
+        /* GOLCÜ ALT BANDI */
+        #goal-banner {
+            position: fixed; bottom: 20px; left: 50%; transform: translate(-50%, 150%);
+            background: linear-gradient(135deg, #10b981, #059669);
+            color: #fff; padding: 14px 36px; border-radius: 999px;
+            font-family: 'Teko', sans-serif; font-size: 2.4rem; letter-spacing: 1px;
+            box-shadow: 0 15px 35px rgba(16, 185, 129, 0.45);
+            z-index: 1500; transition: transform 0.35s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            pointer-events: none;
+        }
+        #goal-banner.show { transform: translate(-50%, 0); }
 
         /* KUMANDA PANELİ */
-        #control-panel { display: none; padding: 16px; max-width: 600px; margin: auto; width: 100%; }
-        .card { background: #1e293b; border-radius: 20px; padding: 16px; margin-bottom: 14px; box-shadow: 0 10px 25px rgba(0,0,0,0.2); }
-        .row { display: flex; gap: 8px; margin-bottom: 10px; }
-        input[type="text"], select { width: 100%; padding: 12px; border-radius: 10px; border: 1px solid #334155; background: #0f172a; color: white; font-size: 15px; }
-        input[type="color"] { width: 48px; height: 44px; padding: 0; border: none; border-radius: 8px; cursor: pointer; }
-        button { border: none; border-radius: 12px; padding: 14px; font-size: 15px; font-weight: 700; cursor: pointer; }
-        button:active { transform: scale(0.95); }
-        .btn-goal { background: #10b981; color: white; font-size: 18px; flex: 2; }
-        .btn-minus { background: #ef4444; color: white; flex: 1; }
+        #control-panel { display: none; padding: 14px; max-width: 620px; margin: auto; width: 100%; }
+        .card { background: #1e293b; border-radius: 18px; padding: 14px; margin-bottom: 12px; box-shadow: 0 10px 25px rgba(0,0,0,0.2); }
+        .row { display: flex; gap: 8px; margin-bottom: 8px; }
+        .row:last-child { margin-bottom: 0; }
+        input[type="text"], textarea, select { width: 100%; padding: 11px; border-radius: 10px; border: 1px solid #334155; background: #0f172a; color: white; font-size: 14px; }
+        textarea { resize: vertical; }
+        input[type="color"] { width: 46px; height: 42px; padding: 0; border: none; border-radius: 8px; cursor: pointer; flex-shrink: 0; }
+        button { border: none; border-radius: 11px; padding: 12px; font-size: 14px; font-weight: 700; cursor: pointer; color: #fff; }
+        button:active { transform: scale(0.96); }
+        .btn-goal { background: #10b981; font-size: 17px; flex: 2; }
+        .btn-minus { background: #ef4444; flex: 1; }
         .btn-yellow { background: #eab308; color: #000; flex: 1; }
-        .btn-red { background: #dc2626; color: white; flex: 1; }
-        .btn-stat { background: #0284c7; color: white; flex: 1; font-size: 13px; padding: 12px 6px; }
-        .btn-blue { background: #3b82f6; color: white; width: 100%; }
+        .btn-red { background: #dc2626; flex: 1; }
+        .btn-stat { background: #0284c7; flex: 1; font-size: 12px; padding: 10px 4px; }
+        .btn-blue { background: #3b82f6; width: 100%; }
+        .btn-amber { background: #d97706; flex: 1; }
 
         /* MARŞ MODALI */
         #media-modal {
-            position: fixed; top: 0; left: 0; width: 100vw; height: 100vh;
+            position: fixed; inset: 0;
             background: rgba(0,0,0,0.95); z-index: 3000; display: none;
-            justify-content: center; align-items: center; flex-direction: column;
+            justify-content: center; align-items: center; flex-direction: column; padding: 16px;
         }
-        #youtube-frame { width: 85vw; height: 70vh; border: none; border-radius: 20px; }
+        #youtube-frame { width: 85vw; max-width: 960px; height: 62vh; border: none; border-radius: 18px; background: #000; }
     </style>
 </head>
 <body>
 
-    <!-- GİRİŞ EKRANI -->
+    <div id="goal-banner">⚽ GOL!</div>
+
+    <!-- LOBİ -->
     <div id="lobby">
         <div class="lobby-box">
             <h2>🏟️ Pro Skorboard</h2>
-            <p style="color: #94a3b8; font-size: 14px; margin-top: 6px;">Önce bilgisayardan Ekranı aç, sonra telefondan aynı kodla Kumandaya gir.</p>
+            <p style="color: #94a3b8; font-size: 13px; margin-top: 6px;">Önce bilgisayardan Ekranı aç, sonra telefondan aynı kodla Kumandaya gir.</p>
             <input type="text" id="room-code-input" placeholder="Oda Kodu (Örn: 1905)">
             <button class="btn-green" onclick="baslat('ekran')">🖥️ 1. Bilgisayar (Skor Ekranı)</button>
             <button class="btn-purple" onclick="baslat('kumanda')">📱 2. Telefon (Kumanda)</button>
-            <p id="lobby-status" style="color: #f59e0b; font-size: 13px; margin-top: 12px;"></p>
+            <p id="lobby-status" style="color: #f59e0b; font-size: 13px; margin-top: 10px;"></p>
         </div>
     </div>
 
-    <!-- YOUTUBE MARŞ PENCERESİ (Garantili Çalışan ID ile güncellendi) -->
+    <!-- MARŞ MODALI -->
     <div id="media-modal">
-        <h2 id="media-title" style="font-family:'Teko'; font-size:3rem; color:#f59e0b; margin-bottom:15px;">🇹🇷 İSTİKLAL MARŞI</h2>
-        <iframe id="youtube-frame" src="" allow="autoplay"></iframe>
-        <button onclick="gonder('mars_kapat')" style="margin-top:20px; padding:14px 35px; background:#ef4444; color:white; font-size:1.1rem; cursor:pointer;">Marşı Bitir ve Maça Geç</button>
+        <h2 id="media-title" style="font-family:'Teko'; font-size:2.8rem; color:#f59e0b; margin-bottom:10px;">🎵 MİLLİ MARŞ SEREMONİSİ</h2>
+        <iframe id="youtube-frame" src="" allow="autoplay; encrypted-media" allowfullscreen></iframe>
+        <div style="display:flex; gap:12px; margin-top:16px; flex-wrap:wrap; justify-content:center;">
+            <a id="youtube-external" href="https://www.youtube.com/watch?v=X53_w8y2d7o" target="_blank" rel="noopener" style="background:#2563eb; color:#fff; text-decoration:none; padding:12px 22px; border-radius:11px; font-weight:700; font-size:14px;">↗ YouTube'da Yeni Sekmede Aç</a>
+            <button class="btn-minus" style="padding:12px 28px;" onclick="gonder('mars_kapat')">⏹️ Marşı Bitir ve Maça Geç</button>
+        </div>
     </div>
 
     <!-- BİLGİSAYAR EKRANI -->
-    <div id="scoreboard-view" style="display:none; flex:1; flex-direction:column; justify-content:space-between; height:100vh;">
+    <div id="scoreboard-view" style="display:none; flex:1; flex-direction:column; justify-content:space-between; min-height:100vh;">
         <div class="header">
-            <div class="period-badge" id="period-display">1. YARI</div>
+            <div class="period-wrap">
+                <div class="period-badge" id="period-display">1. YARI</div>
+                <div class="added-badge" id="added-display">+0</div>
+            </div>
             <div class="timer" id="timer-display">00:00</div>
             <div class="status-pill" id="ekran-durum">⏳ Kumanda Bekleniyor...</div>
         </div>
 
         <div class="main-arena">
             <div class="team-card" id="t1-card">
-                <div class="color-bar"><div id="t1-bar1"></div><div id="t1-bar2"></div></div>
-                <div class="team-name" id="t1-name-DISP">EV SAHİBİ</div>
-                <div class="score" id="t1-score-DISP">0</div>
-                <div class="stats-grid">
-                    <div class="stat-box">Şut <span id="t1-sut">0</span></div>
-                    <div class="stat-box">Korner <span id="t1-korner">0</span></div>
-                    <div class="stat-box">Faul <span id="t1-faul">0</span></div>
-                    <div class="stat-box">Ofsayt <span id="t1-ofsayt">0</span></div>
-                    <div class="stat-box">Sarı <span id="t1-sari">0</span></div>
-                    <div class="stat-box">Kırmızı <span id="t1-kirmizi">0</span></div>
+                <div>
+                    <div class="color-bar"><div id="t1-bar1"></div><div id="t1-bar2"></div></div>
+                    <div class="team-name" id="t1-name-DISP">TÜRKİYE</div>
+                    <div class="score" id="t1-score-DISP">0</div>
+                    <div class="pen-row" id="t1-pen-row"></div>
+                </div>
+                <div>
+                    <div class="stats-grid" id="t1-stats-grid">
+                        <div class="stat-box">Şut <span id="t1-sut">0</span></div>
+                        <div class="stat-box">Korner <span id="t1-korner">0</span></div>
+                        <div class="stat-box">Faul <span id="t1-faul">0</span></div>
+                        <div class="stat-box">Ofsayt <span id="t1-ofsayt">0</span></div>
+                        <div class="stat-box">Sarı <span id="t1-sari">0</span></div>
+                        <div class="stat-box">Kırmızı <span id="t1-kirmizi">0</span></div>
+                    </div>
+                    <div class="kadro-panel" id="t1-kadro-DISP"></div>
                 </div>
             </div>
 
             <div class="vs-text">VS</div>
 
             <div class="team-card" id="t2-card">
-                <div class="color-bar"><div id="t2-bar1"></div><div id="t2-bar2"></div></div>
-                <div class="team-name" id="t2-name-DISP">DEPLASMAN</div>
-                <div class="score" id="t2-score-DISP">0</div>
-                <div class="stats-grid">
-                    <div class="stat-box">Şut <span id="t2-sut">0</span></div>
-                    <div class="stat-box">Korner <span id="t2-korner">0</span></div>
-                    <div class="stat-box">Faul <span id="t2-faul">0</span></div>
-                    <div class="stat-box">Ofsayt <span id="t2-ofsayt">0</span></div>
-                    <div class="stat-box">Sarı <span id="t2-sari">0</span></div>
-                    <div class="stat-box">Kırmızı <span id="t2-kirmizi">0</span></div>
+                <div>
+                    <div class="color-bar"><div id="t2-bar1"></div><div id="t2-bar2"></div></div>
+                    <div class="team-name" id="t2-name-DISP">DEPLASMAN</div>
+                    <div class="score" id="t2-score-DISP">0</div>
+                    <div class="pen-row" id="t2-pen-row"></div>
+                </div>
+                <div>
+                    <div class="stats-grid" id="t2-stats-grid">
+                        <div class="stat-box">Şut <span id="t2-sut">0</span></div>
+                        <div class="stat-box">Korner <span id="t2-korner">0</span></div>
+                        <div class="stat-box">Faul <span id="t2-faul">0</span></div>
+                        <div class="stat-box">Ofsayt <span id="t2-ofsayt">0</span></div>
+                        <div class="stat-box">Sarı <span id="t2-sari">0</span></div>
+                        <div class="stat-box">Kırmızı <span id="t2-kirmizi">0</span></div>
+                    </div>
+                    <div class="kadro-panel" id="t2-kadro-DISP"></div>
                 </div>
             </div>
         </div>
@@ -161,40 +215,51 @@
 
     <!-- TELEFON KUMANDASI -->
     <div id="control-panel">
-        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
             <h2 style="margin:0;">🎮 Kumanda</h2>
             <div class="status-pill" id="kumanda-durum">⏳ Bağlanıyor...</div>
         </div>
 
         <div class="card" style="border: 1px solid #8b5cf6;">
-            <h3 style="margin-bottom:10px; color:#c084fc;">🎵 Seremoni</h3>
+            <h3 style="margin-bottom:8px; color:#c084fc;">🎵 Milli Marş Sırası</h3>
             <div class="row">
-                <button class="btn-purple" style="flex:1;" onclick="gonder('mars', {takim: 1})">🇹🇷 İstiklal Marşı Aç</button>
-                <button class="btn-minus" style="flex:1;" onclick="gonder('mars_kapat')">⏹️ Marşı Kapat</button>
+                <button class="btn-purple" style="flex:1;" onclick="gonder('mars', {takim: 1})">🇹🇷 1. Takım Marşı</button>
+                <button class="btn-purple" style="flex:1;" onclick="gonder('mars', {takim: 2})">🌍 2. Takım Marşı</button>
+            </div>
+            <div class="row">
+                <button class="btn-minus" style="flex:1;" onclick="gonder('mars_kapat')">⏹️ Marşı Bitir / Maça Geç</button>
+                <button class="btn-blue" style="flex:1; background:#0f766e;" onclick="gonder('gorunum_toggle')">🔄 İstatistik / Kadro</button>
             </div>
         </div>
 
         <div class="card">
-            <h3 style="margin-bottom:10px;">Takımlar & Çift Renk</h3>
+            <h3 style="margin-bottom:8px;">Takımlar, Çift Renk & Kadrolar</h3>
             <div class="row">
-                <input type="text" id="t1_ad_inp" value="EV SAHİBİ">
-                <input type="color" id="t1_c1" value="#facc15">
-                <input type="color" id="t1_c2" value="#1e3a8a">
+                <input type="text" id="t1_ad_inp" placeholder="1. Takım Adı" value="TÜRKİYE">
+                <input type="color" id="t1_c1" value="#e30a17">
+                <input type="color" id="t1_c2" value="#ffffff">
             </div>
-            <div class="row">
-                <input type="text" id="t2_ad_inp" value="DEPLASMAN">
-                <input type="color" id="t2_c1" value="#ef4444">
-                <input type="color" id="t2_c2" value="#ffffff">
+            <textarea id="t1_kadro_inp" rows="2" placeholder="1. Takım İlk 11 & T.D.">İlk 11: Mert, Merih, Çağlar, Ferdi, Hakan, İsmail, Orkun, Arda, Kenan, Barış, Kerem
+T.D.: Vincenzo Montella</textarea>
+
+            <div class="row" style="margin-top:8px;">
+                <input type="text" id="t2_ad_inp" placeholder="2. Takım Adı" value="DEPLASMAN">
+                <input type="color" id="t2_c1" value="#1e3a8a">
+                <input type="color" id="t2_c2" value="#facc15">
             </div>
-            <button class="btn-blue" onclick="takimlariGuncelle()">Takım İsim ve Renklerini Uygula</button>
+            <textarea id="t2_kadro_inp" rows="2" placeholder="2. Takım İlk 11 & T.D.">İlk 11: Kaleci, Defans 1-4, Orta Saha 1-3, Hücum 1-3
+T.D.: Teknik Direktör</textarea>
+
+            <button class="btn-blue" style="margin-top:8px;" onclick="takimlariGuncelle()">Takım, Renk ve Kadroları Uygula</button>
         </div>
 
         <!-- 1. TAKIM -->
         <div class="card">
-            <h3 id="t1_kumanda_baslik" style="margin-bottom:10px;">EV SAHİBİ: 0</h3>
+            <h3 id="t1_kumanda_baslik" style="margin-bottom:8px;">TÜRKİYE: 0</h3>
             <div class="row">
-                <button class="btn-goal" onclick="gonder('gol', {takim:1, miktar:1})">⚽ +1 GOL</button>
-                <button class="btn-minus" onclick="gonder('gol', {takim:1, miktar:-1})">-1</button>
+                <input type="text" id="t1_golcu_inp" placeholder="Gol atan oyuncu (opsiyonel)">
+                <button class="btn-goal" onclick="golAt(1, 1)">⚽ +1 GOL</button>
+                <button class="btn-minus" onclick="golAt(1, -1)">-1</button>
             </div>
             <div class="row">
                 <button class="btn-yellow" onclick="gonder('stat', {takim:1, tip:'sari'})">🟨 Sarı</button>
@@ -206,14 +271,19 @@
                 <button class="btn-stat" onclick="gonder('stat', {takim:1, tip:'faul'})">🛑 Faul</button>
                 <button class="btn-stat" onclick="gonder('stat', {takim:1, tip:'ofsayt'})">🚩 Ofsayt</button>
             </div>
+            <div class="row">
+                <button class="btn-green" style="flex:1; padding:9px; font-size:13px;" onclick="gonder('penalti', {takim:1, sonuc:'hit'})">🎯 Penaltı Gol</button>
+                <button class="btn-minus" style="flex:1; padding:9px; font-size:13px;" onclick="gonder('penalti', {takim:1, sonuc:'miss'})">❌ Penaltı Kaçtı</button>
+            </div>
         </div>
 
         <!-- 2. TAKIM -->
         <div class="card">
-            <h3 id="t2_kumanda_baslik" style="margin-bottom:10px;">DEPLASMAN: 0</h3>
+            <h3 id="t2_kumanda_baslik" style="margin-bottom:8px;">DEPLASMAN: 0</h3>
             <div class="row">
-                <button class="btn-goal" onclick="gonder('gol', {takim:2, miktar:1})">⚽ +1 GOL</button>
-                <button class="btn-minus" onclick="gonder('gol', {takim:2, miktar:-1})">-1</button>
+                <input type="text" id="t2_golcu_inp" placeholder="Gol atan oyuncu (opsiyonel)">
+                <button class="btn-goal" onclick="golAt(2, 1)">⚽ +1 GOL</button>
+                <button class="btn-minus" onclick="golAt(2, -1)">-1</button>
             </div>
             <div class="row">
                 <button class="btn-yellow" onclick="gonder('stat', {takim:2, tip:'sari'})">🟨 Sarı</button>
@@ -225,36 +295,70 @@
                 <button class="btn-stat" onclick="gonder('stat', {takim:2, tip:'faul'})">🛑 Faul</button>
                 <button class="btn-stat" onclick="gonder('stat', {takim:2, tip:'ofsayt'})">🚩 Ofsayt</button>
             </div>
+            <div class="row">
+                <button class="btn-green" style="flex:1; padding:9px; font-size:13px;" onclick="gonder('penalti', {takim:2, sonuc:'hit'})">🎯 Penaltı Gol</button>
+                <button class="btn-minus" style="flex:1; padding:9px; font-size:13px;" onclick="gonder('penalti', {takim:2, sonuc:'miss'})">❌ Penaltı Kaçtı</button>
+            </div>
         </div>
 
-        <!-- SÜRE & PERİYOT -->
+        <!-- SÜRE, PERİYOT & UZATMA -->
         <div class="card">
             <div class="row">
                 <button class="btn-purple" style="flex:2;" onclick="gonder('krono')">⏱️ Süreyi Başlat / Durdur</button>
                 <button class="btn-minus" style="flex:1;" onclick="gonder('krono_sifirla')">Süreyi Sıfırla</button>
             </div>
-            <select onchange="gonder('periyot', {deger: this.value})">
-                <option value="1. YARI">1. Yarı</option>
-                <option value="DEVRE ARASI">Devre Arası</option>
-                <option value="2. YARI">2. Yarı</option>
-                <option value="UZATMALAR">Uzatmalar</option>
-                <option value="PENALTILAR">Penaltılar</option>
-                <option value="MAÇ SONU">Maç Sonu</option>
-            </select>
+            <div class="row">
+                <select style="flex:2;" onchange="gonder('periyot', {deger: this.value})">
+                    <option value="SEREMONİ">Seremoni</option>
+                    <option value="1. YARI">1. Yarı</option>
+                    <option value="DEVRE ARASI">Devre Arası</option>
+                    <option value="2. YARI">2. Yarı</option>
+                    <option value="UZATMALAR">Uzatmalar</option>
+                    <option value="PENALTILAR">Penaltılar</option>
+                    <option value="MAÇ SONU">Maç Sonu</option>
+                </select>
+                <select style="flex:1;" onchange="gonder('uzatma', {deger: Number(this.value)})">
+                    <option value="0">Uzatma: Yok</option>
+                    <option value="1">+1 dk</option>
+                    <option value="2">+2 dk</option>
+                    <option value="3">+3 dk</option>
+                    <option value="4">+4 dk</option>
+                    <option value="5">+5 dk</option>
+                    <option value="6">+6 dk</option>
+                    <option value="7">+7 dk</option>
+                    <option value="8">+8 dk</option>
+                </select>
+            </div>
         </div>
 
-        <button class="btn-minus" style="width:100%; padding:16px;" onclick="if(confirm('Tüm maç sıfırlansın mı?')) gonder('sifirla')">🗑️ Komple Maçı Sıfırla</button>
+        <div class="row">
+            <button class="btn-amber" onclick="gonder('undo')">↩️ Geri Al (Undo)</button>
+            <button class="btn-minus" onclick="if(confirm('Tüm maç sıfırlansın mı?')) gonder('sifirla')">🗑️ Komple Sıfırla</button>
+        </div>
     </div>
 
     <script>
         let peer = null;
         let conn = null;
         let rol = "";
+        let gecmis = [];
+
+        const MARS_VIDEOLARI = {
+            1: { baslik: "🇹🇷 İSTİKLAL MARŞI", id: "X53_w8y2d7o" },
+            2: { baslik: "🎵 DEPLASMAN MİLLİ MARŞI", id: "M7lc1UVf-VE" }
+        };
 
         let mac = {
-            t1_ad: "EV SAHİBİ", t1_c1: "#facc15", t1_c2: "#1e3a8a", t1_skor: 0, t1_sut: 0, t1_korner: 0, t1_faul: 0, t1_ofsayt: 0, t1_sari: 0, t1_kirmizi: 0,
-            t2_ad: "DEPLASMAN", t2_c1: "#ef4444", t2_c2: "#ffffff", t2_skor: 0, t2_sut: 0, t2_korner: 0, t2_faul: 0, t2_ofsayt: 0, t2_sari: 0, t2_kirmizi: 0,
-            periyot: "1. YARI", saniye: 0, krono_aktif: false, mars_durum: false
+            t1_ad: "TÜRKİYE", t1_c1: "#e30a17", t1_c2: "#ffffff",
+            t1_kadro: "İlk 11: Mert, Merih, Çağlar, Ferdi, Hakan, İsmail, Orkun, Arda, Kenan, Barış, Kerem\nT.D.: Vincenzo Montella",
+            t1_skor: 0, t1_sut: 0, t1_korner: 0, t1_faul: 0, t1_ofsayt: 0, t1_sari: 0, t1_kirmizi: 0, t1_pen: [],
+
+            t2_ad: "DEPLASMAN", t2_c1: "#1e3a8a", t2_c2: "#facc15",
+            t2_kadro: "İlk 11: Kaleci, Defans 1-4, Orta Saha 1-3, Hücum 1-3\nT.D.: Teknik Direktör",
+            t2_skor: 0, t2_sut: 0, t2_korner: 0, t2_faul: 0, t2_ofsayt: 0, t2_sari: 0, t2_kirmizi: 0, t2_pen: [],
+
+            periyot: "1. YARI", uzatma: 0, saniye: 0, krono_aktif: false,
+            mars_takim: 0, kadro_modu: false, son_gol: ""
         };
 
         function baslat(secilenRol) {
@@ -263,8 +367,7 @@
             rol = secilenRol;
             const statusText = document.getElementById('lobby-status');
             statusText.innerText = "Bağlanıyor...";
-
-            const odaID = "tr-stadyum-skor-" + kod;
+            const odaID = "tr-stadyum-pro-" + kod;
 
             if (rol === 'ekran') {
                 peer = new Peer(odaID);
@@ -278,14 +381,11 @@
                     const pill = document.getElementById('ekran-durum');
                     pill.innerText = "🟢 Kumanda Bağlandı";
                     pill.classList.add('ok');
-
                     conn.on('open', () => conn.send({ tip: 'senkron', mac }));
-                    conn.on('data', (paket) => {
-                        komutIsle(paket.tip, paket.veri);
-                    });
+                    conn.on('data', (paket) => komutIsle(paket.tip, paket.veri));
                 });
-                peer.on('error', (err) => {
-                    alert("Bağlantı hatası: Bu oda kodu açık olabilir, başka deneyin.");
+                peer.on('error', () => {
+                    alert("Bağlantı hatası: Bu oda kodu kullanımda olabilir, başka kod deneyin.");
                     statusText.innerText = "";
                 });
             } else {
@@ -312,44 +412,68 @@
                     });
                 });
                 peer.on('error', () => {
-                    alert("Bilgisayar ekranı bulunamadı! Önce bilgisayardan Skor Ekranını aç.");
+                    alert("Bilgisayar ekranı bulunamadı! Önce bilgisayardan aynı kodla Skor Ekranını aç.");
                     statusText.innerText = "";
                 });
             }
         }
 
-        function gonder(tip, veri = {}) {
-            if (navigator.vibrate) navigator.vibrate(40);
-            komutIsle(tip, veri, true);
-            if (conn && conn.open) {
-                conn.send({ tip, veri });
-            }
+        function golAt(takim, miktar) {
+            const inp = document.getElementById(`t${takim}_golcu_inp`);
+            const golcu = inp ? inp.value.trim() : "";
+            if (inp && miktar > 0) inp.value = "";
+            gonder('gol', { takim, miktar, golcu });
         }
 
         function takimlariGuncelle() {
             gonder('takimlar', {
-                t1_ad: document.getElementById('t1_ad_inp').value || "EV SAHİBİ",
+                t1_ad: document.getElementById('t1_ad_inp').value.trim() || "TÜRKİYE",
                 t1_c1: document.getElementById('t1_c1').value,
                 t1_c2: document.getElementById('t1_c2').value,
-                t2_ad: document.getElementById('t2_ad_inp').value || "DEPLASMAN",
+                t1_kadro: document.getElementById('t1_kadro_inp').value,
+                t2_ad: document.getElementById('t2_ad_inp').value.trim() || "DEPLASMAN",
                 t2_c1: document.getElementById('t2_c1').value,
-                t2_c2: document.getElementById('t2_c2').value
+                t2_c2: document.getElementById('t2_c2').value,
+                t2_kadro: document.getElementById('t2_kadro_inp').value
             });
         }
 
+        function gonder(tip, veri = {}) {
+            if (navigator.vibrate) navigator.vibrate(35);
+            komutIsle(tip, veri, true);
+            if (conn && conn.open) conn.send({ tip, veri });
+        }
+
         function komutIsle(tip, veri, sadeceKumanda = false) {
+            if (tip === 'undo') {
+                if (gecmis.length > 0) mac = gecmis.pop();
+            } else if (tip !== 'krono') {
+                gecmis.push(JSON.parse(JSON.stringify(mac)));
+                if (gecmis.length > 20) gecmis.shift();
+            }
+
             if (tip === 'gol') {
                 mac[`t${veri.takim}_skor`] = Math.max(0, mac[`t${veri.takim}_skor`] + veri.miktar);
-                if (!sadeceKumanda && veri.miktar > 0) {
-                    const el = document.getElementById(`t${veri.takim}-score-DISP`);
-                    el.classList.add('score-pop');
-                    setTimeout(() => el.classList.remove('score-pop'), 500);
-                    confetti({ particleCount: 160, spread: 100, origin: { y: 0.6 } });
+                if (veri.miktar > 0) {
+                    const dk = Math.floor(mac.saniye / 60) + 1;
+                    const takimAd = veri.takim === 1 ? mac.t1_ad : mac.t2_ad;
+                    mac.son_gol = veri.golcu ? `⚽ ${dk}' ${veri.golcu} (${takimAd})` : `⚽ GOL! ${dk}' (${takimAd})`;
+                    if (!sadeceKumanda) {
+                        const el = document.getElementById(`t${veri.takim}-score-DISP`);
+                        el.classList.add('score-pop');
+                        setTimeout(() => el.classList.remove('score-pop'), 500);
+                        confetti({ particleCount: 150, spread: 95, origin: { y: 0.6 } });
+                        golBandiniGoster(mac.son_gol);
+                    }
                 }
             } else if (tip === 'stat') {
                 mac[`t${veri.takim}_${veri.tip}`]++;
+            } else if (tip === 'penalti') {
+                mac[`t${veri.takim}_pen`].push(veri.sonuc);
             } else if (tip === 'periyot') {
                 mac.periyot = veri.deger;
+            } else if (tip === 'uzatma') {
+                mac.uzatma = veri.deger;
             } else if (tip === 'krono') {
                 mac.krono_aktif = !mac.krono_aktif;
             } else if (tip === 'krono_sifirla') {
@@ -358,23 +482,15 @@
             } else if (tip === 'takimlar') {
                 Object.assign(mac, veri);
             } else if (tip === 'mars') {
-                mac.mars_durum = true;
-                if (!sadeceKumanda) {
-                    // Kesin çalışan resmi embed destekli İstiklal Marşı Video ID
-                    document.getElementById('youtube-frame').src = "https://www.youtube.com/embed/X53_w8y2d7o?autoplay=1";
-                    document.getElementById('media-modal').style.display = 'flex';
-                }
+                mac.mars_takim = veri.takim;
             } else if (tip === 'mars_kapat') {
-                mac.mars_durum = false;
-                if (!sadeceKumanda) {
-                    document.getElementById('youtube-frame').src = '';
-                    document.getElementById('media-modal').style.display = 'none';
-                }
+                mac.mars_takim = 0;
+            } else if (tip === 'gorunum_toggle') {
+                mac.kadro_modu = !mac.kadro_modu;
             } else if (tip === 'sifirla') {
-                mac.t1_skor = 0; mac.t2_skor = 0;
-                mac.t1_sut = 0; mac.t1_korner = 0; mac.t1_faul = 0; mac.t1_ofsayt = 0; mac.t1_sari = 0; mac.t1_kirmizi = 0;
-                mac.t2_sut = 0; mac.t2_korner = 0; mac.t2_faul = 0; mac.t2_ofsayt = 0; mac.t2_sari = 0; mac.t2_kirmizi = 0;
-                mac.saniye = 0; mac.krono_aktif = false;
+                mac.t1_skor = 0; mac.t1_sut = 0; mac.t1_korner = 0; mac.t1_faul = 0; mac.t1_ofsayt = 0; mac.t1_sari = 0; mac.t1_kirmizi = 0; mac.t1_pen = [];
+                mac.t2_skor = 0; mac.t2_sut = 0; mac.t2_korner = 0; mac.t2_faul = 0; mac.t2_ofsayt = 0; mac.t2_sari = 0; mac.t2_kirmizi = 0; mac.t2_pen = [];
+                mac.saniye = 0; mac.uzatma = 0; mac.krono_aktif = false; mac.mars_takim = 0; mac.son_gol = "";
             }
 
             if (sadeceKumanda) {
@@ -385,18 +501,41 @@
             }
         }
 
+        function golBandiniGoster(metin) {
+            const banner = document.getElementById('goal-banner');
+            banner.innerText = metin;
+            banner.classList.add('show');
+            setTimeout(() => banner.classList.remove('show'), 4500);
+        }
+
+        function marsModalSenkronla() {
+            const modal = document.getElementById('media-modal');
+            const frame = document.getElementById('youtube-frame');
+            if (mac.mars_takim) {
+                const info = MARS_VIDEOLARI[mac.mars_takim] || MARS_VIDEOLARI[1];
+                const takimAd = mac.mars_takim === 1 ? mac.t1_ad : mac.t2_ad;
+                document.getElementById('media-title').innerText = `${info.baslik} — ${takimAd}`;
+                document.getElementById('youtube-external').href = `https://www.youtube.com/watch?v=${info.id}`;
+                if (!frame.src.includes(info.id)) {
+                    frame.src = `https://www.youtube.com/embed/${info.id}?autoplay=1`;
+                }
+                modal.style.display = 'flex';
+            } else {
+                frame.src = '';
+                modal.style.display = 'none';
+            }
+        }
+
+        function penaltiCiz(id, liste) {
+            const wrap = document.getElementById(id);
+            wrap.style.display = liste.length > 0 ? 'flex' : 'none';
+            wrap.innerHTML = liste.map(s => `<div class="pen-dot ${s}">${s === 'hit' ? '✓' : '✕'}</div>`).join('');
+        }
+
         function kumandayiGuncelle() {
             document.getElementById('t1_kumanda_baslik').innerText = `${mac.t1_ad}: ${mac.t1_skor}`;
             document.getElementById('t2_kumanda_baslik').innerText = `${mac.t2_ad}: ${mac.t2_skor}`;
-            
-            // Kumandada da marş modalını senkronize et
-            if (mac.mars_durum) {
-                document.getElementById('youtube-frame').src = "https://www.youtube.com/embed/X53_w8y2d7o?autoplay=1";
-                document.getElementById('media-modal').style.display = 'flex';
-            } else {
-                document.getElementById('youtube-frame').src = '';
-                document.getElementById('media-modal').style.display = 'none';
-            }
+            marsModalSenkronla();
         }
 
         function ekraniCiz() {
@@ -410,6 +549,7 @@
             document.getElementById('t1-kirmizi').innerText = mac.t1_kirmizi;
             document.getElementById('t1-bar1').style.background = mac.t1_c1;
             document.getElementById('t1-bar2').style.background = mac.t1_c2;
+            document.getElementById('t1-kadro-DISP').innerText = mac.t1_kadro;
 
             document.getElementById('t2-name-DISP').innerText = mac.t2_ad;
             document.getElementById('t2-score-DISP').innerText = mac.t2_skor;
@@ -421,17 +561,27 @@
             document.getElementById('t2-kirmizi').innerText = mac.t2_kirmizi;
             document.getElementById('t2-bar1').style.background = mac.t2_c1;
             document.getElementById('t2-bar2').style.background = mac.t2_c2;
+            document.getElementById('t2-kadro-DISP').innerText = mac.t2_kadro;
+
+            document.getElementById('t1-stats-grid').style.display = mac.kadro_modu ? 'none' : 'grid';
+            document.getElementById('t2-stats-grid').style.display = mac.kadro_modu ? 'none' : 'grid';
+            document.getElementById('t1-kadro-DISP').style.display = mac.kadro_modu ? 'block' : 'none';
+            document.getElementById('t2-kadro-DISP').style.display = mac.kadro_modu ? 'block' : 'none';
+
+            penaltiCiz('t1-pen-row', mac.t1_pen);
+            penaltiCiz('t2-pen-row', mac.t2_pen);
 
             document.getElementById('period-display').innerText = mac.periyot;
-            sureyiYaz();
-
-            if (mac.mars_durum) {
-                document.getElementById('youtube-frame').src = "https://www.youtube.com/embed/X53_w8y2d7o?autoplay=1";
-                document.getElementById('media-modal').style.display = 'flex';
+            const addedEl = document.getElementById('added-display');
+            if (mac.uzatma > 0) {
+                addedEl.innerText = `+${mac.uzatma}`;
+                addedEl.style.display = 'inline-block';
             } else {
-                document.getElementById('youtube-frame').src = '';
-                document.getElementById('media-modal').style.display = 'none';
+                addedEl.style.display = 'none';
             }
+
+            sureyiYaz();
+            marsModalSenkronla();
         }
 
         function sureyiYaz() {
